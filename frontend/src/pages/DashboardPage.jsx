@@ -20,15 +20,36 @@ import StatusBadge from '../components/StatusBadge';
 import LoadingSpinner from '../components/LoadingSpinner';
 import ErrorState from '../components/ErrorState';
 import { formatRelative } from '../utils/formatters';
+import { useAuth } from '../context/AuthContext';
+
+const demoStats = {
+  totalRepositories: 0,
+  totalPullRequestsReviewed: 0,
+  totalIssuesDetected: 0,
+  criticalIssues: 0,
+  highIssues: 0,
+  mediumIssues: 0,
+  lowIssues: 0,
+  githubConnected: false,
+  githubUsername: null,
+  recentReviews: [],
+  activityChart: [],
+};
 
 export default function DashboardPage() {
   const [stats, setStats] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const { isDemoMode } = useAuth();
 
   const load = useCallback(async () => {
     setLoading(true);
     setError('');
+    if (isDemoMode) {
+      setStats(demoStats);
+      setLoading(false);
+      return;
+    }
     try {
       const data = await dashboardService.getStats();
       setStats(data);
@@ -37,7 +58,7 @@ export default function DashboardPage() {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [isDemoMode]);
 
   useEffect(() => {
     load();

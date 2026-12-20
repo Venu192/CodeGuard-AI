@@ -10,23 +10,27 @@ export default function LoginPage() {
   const [form, setForm] = useState({ email: '', password: '' });
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
-  const { login } = useAuth();
+  const { loginDemo } = useAuth();
   const toast = useToast();
   const navigate = useNavigate();
 
-  const handleSubmit = async (e) => {
-    e.preventDefault();
+  const handleDemoLogin = async (email) => {
     setError('');
     setSubmitting(true);
     try {
-      await login(form);
-      toast.success('Signed in successfully');
+      loginDemo(email);
+      toast.success('Entered Demo Mode');
       navigate('/dashboard');
     } catch (err) {
-      setError(extractErrorMessage(err, 'Invalid email or password.'));
+      setError(extractErrorMessage(err, 'Unable to start Demo Mode.'));
     } finally {
       setSubmitting(false);
     }
+  };
+
+  const handleSubmit = (e) => {
+    e.preventDefault();
+    return handleDemoLogin(form.email);
   };
 
   return (
@@ -36,6 +40,10 @@ export default function LoginPage() {
         <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
           Access your AI code reviews and connected repositories.
         </p>
+
+        <div role="status" className="mt-4 rounded-lg border border-indigo-200 bg-indigo-50 dark:bg-indigo-950/40 dark:border-indigo-900 px-3 py-2.5 text-sm text-indigo-700 dark:text-indigo-300">
+          <span className="font-semibold">Demo Mode</span>: use any email and password; no account or backend connection is needed.
+        </div>
 
         {error && (
           <div className="mt-4 rounded-lg border border-rose-200 bg-rose-50 dark:bg-rose-950/40 dark:border-rose-900 px-3 py-2.5 text-sm text-rose-700 dark:text-rose-300">
@@ -81,6 +89,15 @@ export default function LoginPage() {
             {submitting ? 'Signing in...' : 'Sign in'}
           </button>
         </form>
+
+        <button
+          type="button"
+          disabled={submitting}
+          onClick={() => handleDemoLogin()}
+          className="btn-secondary mt-3 w-full py-2.5"
+        >
+          Log in without credentials
+        </button>
 
         <p className="mt-6 text-center text-sm text-slate-500 dark:text-slate-400">
           Don&apos;t have an account?{' '}

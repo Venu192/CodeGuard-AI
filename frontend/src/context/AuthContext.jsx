@@ -13,9 +13,14 @@ export function AuthProvider({ children }) {
     }
   });
   const [token, setToken] = useState(() => localStorage.getItem('auth_token'));
+  const [isDemoMode, setIsDemoMode] = useState(() => localStorage.getItem('auth_demo_mode') === 'true');
   const [loading, setLoading] = useState(!!localStorage.getItem('auth_token'));
 
   const refreshProfile = useCallback(async () => {
+    if (localStorage.getItem('auth_demo_mode') === 'true') {
+      setLoading(false);
+      return;
+    }
     if (!localStorage.getItem('auth_token')) {
       setLoading(false);
       return;
@@ -27,8 +32,10 @@ export function AuthProvider({ children }) {
     } catch {
       localStorage.removeItem('auth_token');
       localStorage.removeItem('auth_user');
+      localStorage.removeItem('auth_demo_mode');
       setToken(null);
       setUser(null);
+      setIsDemoMode(false);
     } finally {
       setLoading(false);
     }
@@ -42,24 +49,49 @@ export function AuthProvider({ children }) {
     const res = await authService.login(credentials);
     localStorage.setItem('auth_token', res.accessToken);
     localStorage.setItem('auth_user', JSON.stringify(res.user));
+    localStorage.removeItem('auth_demo_mode');
     setToken(res.accessToken);
     setUser(res.user);
+    setIsDemoMode(false);
     return res.user;
+  };
+
+  const loginDemo = (email) => {
+    const demoUser = {
+      id: 'demo-user',
+      fullName: 'Demo User',
+      email: email || 'demo@example.com',
+    };
+    localStorage.removeItem('auth_token');
+    localStorage.setItem('auth_user', JSON.stringify(demoUser));
+    localStorage.setItem('auth_demo_mode', 'true');
+    setToken(null);
+    setUser(demoUser);
+    setIsDemoMode(true);
+    return demoUser;
   };
 
   const register = async (payload) => {
     const res = await authService.register(payload);
     localStorage.setItem('auth_token', res.accessToken);
     localStorage.setItem('auth_user', JSON.stringify(res.user));
+    localStorage.removeItem('auth_demo_mode');
     setToken(res.accessToken);
     setUser(res.user);
+    setIsDemoMode(false);
     return res.user;
   };
 
   const logout = async () => {
-    await authService.logout();
+    if (!isDemoMode) {
+      await authService.logout();
+    }
+    localStorage.removeItem('auth_token');
+    localStorage.removeItem('auth_user');
+    localStorage.removeItem('auth_demo_mode');
     setToken(null);
     setUser(null);
+    setIsDemoMode(false);
   };
 
   return (
@@ -68,8 +100,10 @@ export function AuthProvider({ children }) {
         user,
         token,
         loading,
-        isAuthenticated: Boolean(token && user),
+        isDemoMode,
+        isAuthenticated: Boolean(user && (token || isDemoMode)),
         login,
+        loginDemo,
         register,
         logout,
         refreshProfile,

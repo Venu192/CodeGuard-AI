@@ -3,6 +3,13 @@ import { render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { describe, it, expect, vi } from 'vitest';
 import DashboardPage from '../pages/DashboardPage';
+import { dashboardService } from '../services/dashboardService';
+
+const { mockIsDemoMode } = vi.hoisted(() => ({ mockIsDemoMode: vi.fn(() => false) }));
+
+vi.mock('../context/AuthContext', () => ({
+  useAuth: () => ({ isDemoMode: mockIsDemoMode() }),
+}));
 
 vi.mock('../services/dashboardService', () => ({
   dashboardService: {
@@ -24,6 +31,7 @@ vi.mock('../services/dashboardService', () => ({
 
 describe('DashboardPage', () => {
   it('renders KPI counts from dashboard API', async () => {
+    mockIsDemoMode.mockReturnValue(false);
     render(
       <MemoryRouter>
         <DashboardPage />
@@ -36,5 +44,21 @@ describe('DashboardPage', () => {
       expect(screen.getByText('12')).toBeInTheDocument();
       expect(screen.getByText('18')).toBeInTheDocument();
     });
+  });
+
+  it('renders local dashboard stats without calling the API in Demo Mode', async () => {
+    dashboardService.getStats.mockClear();
+    mockIsDemoMode.mockReturnValue(true);
+    render(
+      <MemoryRouter>
+        <DashboardPage />
+      </MemoryRouter>
+    );
+
+    await waitFor(() => {
+      expect(screen.getByText('Connected Repositories')).toBeInTheDocument();
+      expect(screen.getAllByText('0')).toHaveLength(7);
+    });
+    expect(dashboardService.getStats).not.toHaveBeenCalled();
   });
 });
